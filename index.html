@@ -1048,7 +1048,8 @@ body::before {
         <div class="card-title"><span class="icon">📋</span> Aksiyon Listesi Sürümü</div>
         <div class="form-group">
           <select id="actionListSelect" class="form-select" onchange="changeActionListVersion()">
-            <option value="16.09.2026">16.09.2026 Aksiyonu (Güncel)</option>
+            <option value="25.09.2026">25.09.2026 Aksiyonu (Güncel)</option>
+            <option value="16.09.2026">16.09.2026 Aksiyonu</option>
             <option value="12.09.2026">12.09.2026 Aksiyonu</option>
             <option value="06.08.2026">06.08.2026 Aksiyonu</option>
             <option value="30.07.2026">30.07.2026 Aksiyonu</option>
@@ -1552,7 +1553,13 @@ const PERIODS_16_09 = [
   { id:2,  start:'2026-10-10', end:'2026-10-31', pp:40,  option:3,  basis:'stay', ilave:0  },
 ];
 
-let PERIODS = PERIODS_16_09;
+const PERIODS_25_09 = [
+  { id:1,  start:'2026-10-03', end:'2026-10-09', pp:48,  option:7,  basis:'stay', ilave:0  },
+  { id:2,  start:'2026-10-10', end:'2026-10-20', pp:38,  option:3,  basis:'stay', ilave:0  },
+  { id:3,  start:'2026-10-21', end:'2026-10-31', pp:33,  option:3,  basis:'stay', ilave:0  },
+];
+
+let PERIODS = PERIODS_25_09;
 
 // ================================================================
 // DÖNEM VERİLERİ — DİĞER OTELLER (19.06.2026 Aksiyonu)
@@ -1638,7 +1645,8 @@ const HOTEL_CONFIGS = {
     name: 'Grand Miramor Hotel', location: 'Kiriş • Antalya • 4+', concept: 'Ultra All Inclusive',
     hasAnex: true, hasFit: true, hasOdeonMotus: true, hasTraveyo: true,
     actionVersions: [
-      { value: '16.09.2026', label: '16.09.2026 Aksiyonu (Güncel)', periods: PERIODS_16_09, sngPeakEnd: new Date('2026-10-09') },
+      { value: '25.09.2026', label: '25.09.2026 Aksiyonu (Güncel)', periods: PERIODS_25_09, sngPeakEnd: new Date('2026-10-02') },
+      { value: '16.09.2026', label: '16.09.2026 Aksiyonu', periods: PERIODS_16_09, sngPeakEnd: new Date('2026-10-09') },
       { value: '12.09.2026', label: '12.09.2026 Aksiyonu', periods: PERIODS_12_09, sngPeakEnd: new Date('2026-10-09') },
       { value: '06.08.2026', label: '06.08.2026 Aksiyonu', periods: PERIODS_06_08, sngPeakEnd: new Date('2026-09-30') },
       { value: '30.07.2026', label: '30.07.2026 Aksiyonu', periods: PERIODS_30_07, sngPeakEnd: new Date('2026-09-30') },
@@ -2694,7 +2702,11 @@ function updateConditionsBanner(version) {
   }
   const listItems = document.querySelectorAll('.conditions-list li');
   if (listItems.length >= 6) {
-    if (version === '16.09.2026') {
+    if (version === '25.09.2026') {
+      listItems[4].innerHTML = 'Fiyatlar <strong>konaklama bazlıdır</strong>.';
+      listItems[5].innerHTML = '<strong>03.10 – 09.10</strong> → 48€ PP (opsiyon 7 gün) | <strong>10.10 – 20.10</strong> → 38€ PP | <strong>21.10 – 31.10</strong> → 33€ PP. Dönemlerde ilave indirim yoktur.';
+      if (listItems[6]) listItems[6].innerHTML = 'SNG oda çarpanı tüm dönemlerde <strong>1,5</strong>\'tir.';
+    } else if (version === '16.09.2026') {
       listItems[4].innerHTML = 'Fiyatlar <strong>konaklama bazlıdır</strong>.';
       listItems[5].innerHTML = '<strong>16.09 – 09.10</strong> dönemi 56€ PP; <strong>10.10 – 31.10</strong> dönemi 40€ PP. Dönemlerde ilave indirim yoktur.';
       if (listItems[6]) listItems[6].innerHTML = '<strong>16.09 – 09.10.2026</strong> arası SNG oda çarpanı <strong>1,7</strong>\'dir (10.10 sonrası 1,5).';
@@ -2734,7 +2746,7 @@ function init() {
   renderGuestAges();
   renderAgencyList();
   renderAgencyDatalist();
-  updateConditionsBanner('16.09.2026');
+  updateConditionsBanner('25.09.2026');
   renderRateCard();
   document.getElementById('checkIn').addEventListener('input', updateCheckOutFromNights);
   document.getElementById('checkIn').addEventListener('change', updateCheckOutFromNights);
