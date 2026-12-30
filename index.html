@@ -1278,7 +1278,7 @@ body::before {
 // AUTH & USERS
 // ================================================================
 const DEFAULT_USERS = [
-  { id: 'admin', username: 'admin', password: '1907', role: 'admin' }
+  { id: 'admin', username: 'admin', salt: 'b1bb9cea35f9110605ab205440bb74aa', passwordHash: 'df8ae8918d4f11920c2e3629d50de8fc38957a5072de3ddda4f8d5ee4c2d17f9', role: 'admin' }
 ];
 
 const HOTELS = [
@@ -1333,14 +1333,39 @@ function createSession(user) {
   return session;
 }
 
-function doLogin() {
+async function hashPassword(password, saltHex) {
+  const salt = new Uint8Array(saltHex.match(/../g).map(b => parseInt(b, 16)));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 600000 }, key, 256);
+  return Array.from(new Uint8Array(bits), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function newSalt() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Tarayıcıda düz metin olarak kalmış eski kayıtları hash'e çevirir
+async function upgradeStoredUsers() {
+  const users = getUsers();
+  for (const u of users) {
+    if (u.password === undefined) continue;
+    u.salt = newSalt();
+    u.passwordHash = await hashPassword(u.password, u.salt);
+    delete u.password;
+  }
+  saveUsers(users);
+  return users;
+}
+
+async function doLogin() {
   const username = document.getElementById('loginUsername').value.trim();
   const password = document.getElementById('loginPassword').value;
   const errEl = document.getElementById('loginError');
   errEl.classList.remove('show');
   if (!username || !password) { errEl.textContent = 'Kullanıcı adı ve şifre gereklidir.'; errEl.classList.add('show'); return; }
-  const users = getUsers();
-  const user = users.find(u => u.username === username && u.password === password);
+  const users = await upgradeStoredUsers();
+  const found = users.find(u => u.username === username);
+  const user = found && await hashPassword(password, found.salt) === found.passwordHash ? found : null;
   if (!user) { errEl.textContent = 'Hatalı kullanıcı adı veya şifre.'; errEl.classList.add('show'); return; }
   const session = createSession(user);
   showHotelSelect(session);
@@ -1446,7 +1471,7 @@ function renderAdminUsers() {
     </div>
   `).join('');
 }
-function addUser() {
+async function addUser() {
   const username = document.getElementById('newUsername').value.trim();
   const password = document.getElementById('newPassword').value;
   const errEl = document.getElementById('adminError');
@@ -1454,7 +1479,8 @@ function addUser() {
   if (!username || !password) { errEl.textContent = 'Kullanıcı adı ve şifre boş olamaz.'; errEl.classList.add('show'); return; }
   const users = getUsers();
   if (users.find(u => u.username === username)) { errEl.textContent = 'Bu kullanıcı adı zaten mevcut.'; errEl.classList.add('show'); return; }
-  const newUser = { id: 'u_' + Date.now(), username, password, role: 'user' };
+  const newUser = { id: 'u_' + Date.now(), username, salt: newSalt(), role: 'user' };
+  newUser.passwordHash = await hashPassword(password, newUser.salt);
   users.push(newUser);
   saveUsers(users);
   document.getElementById('newUsername').value = '';
